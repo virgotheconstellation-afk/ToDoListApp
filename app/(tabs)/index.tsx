@@ -1,98 +1,117 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+// app/index.tsx
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  TouchableOpacity,
+  Modal,
+  TextInput,
+  StatusBar,
+  Alert,
+} from "react-native";
+import { SafeAreaView, SafeAreaProvider } from "react-native-safe-area-context";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type Task = { id: string; title: string };
 
-export default function HomeScreen() {
+const Item = ({ title, onDelete }: { title: string; onDelete: () => void }) => (
+  <View style={styles.item}>
+    <Text style={styles.title}>{title}</Text>
+    <TouchableOpacity onPress={onDelete}>
+      <Text style={styles.delete}>🗑️</Text>
+    </TouchableOpacity>
+  </View>
+);
+
+export default function Index() {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [visible, setVisible] = useState(false);
+  const [text, setText] = useState("");
+
+  const addTask = () => {
+    const trimmed = text.trim();
+    if (!trimmed) return Alert.alert("Enter a task");
+    setTasks([{ id: Date.now().toString(), title: trimmed }, ...tasks]);
+    setText("");
+    setVisible(false);
+  };
+
+  const deleteTask = (id: string) =>
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.header}>To-Do List</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        <TouchableOpacity style={styles.addButton} onPress={() => setVisible(true)}>
+          <Text style={styles.addText}>+ Add Task</Text>
+        </TouchableOpacity>
+
+        <FlatList
+          data={tasks}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <Item title={item.title} onDelete={() => deleteTask(item.id)} />
+          )}
+          ListEmptyComponent={<Text style={styles.empty}>No tasks yet!</Text>}
+          contentContainerStyle={{ paddingBottom: 24 }}
+        />
+
+        <Modal visible={visible} transparent animationType="slide" onRequestClose={() => setVisible(false)}>
+          <View style={styles.overlay}>
+            <View style={styles.modal}>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter a new task"
+                value={text}
+                onChangeText={setText}
+                autoFocus
+                returnKeyType="done"
+                onSubmitEditing={addTask}
+              />
+              <View style={styles.modalButtons}>
+                <TouchableOpacity style={styles.cancel} onPress={() => setVisible(false)}>
+                  <Text>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.save, { opacity: text.trim() ? 1 : 0.6 }]}
+                  onPress={addTask}
+                  disabled={!text.trim()}
+                >
+                  <Text style={{ color: "#fff", fontWeight: "700" }}>Add</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: { flex: 1, marginTop: StatusBar.currentHeight || 0, padding: 10, backgroundColor: "#FDF9F3" },
+  header: { fontSize: 28, fontWeight: "bold", textAlign: "center", color: "#841617", marginVertical: 10 },
+  addButton: { backgroundColor: "#841617", padding: 12, borderRadius: 8, alignSelf: "center", marginBottom: 10 },
+  addText: { color: "#fff", fontSize: 16, fontWeight: "bold" },
+  item: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "#f9c2ff",
+    padding: 15,
+    marginVertical: 5,
+    borderRadius: 8,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+  title: { fontSize: 18 },
+  delete: { fontSize: 18 },
+  empty: { textAlign: "center", color: "#666", marginTop: 20 },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.3)", justifyContent: "center", alignItems: "center" },
+  modal: { backgroundColor: "#fff", padding: 20, borderRadius: 10, width: "80%" },
+  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 10, marginBottom: 15 },
+  modalButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
+  cancel: { padding: 10 },
+  save: { backgroundColor: "#841617", padding: 10, borderRadius: 6 },
 });
